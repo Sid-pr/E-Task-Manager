@@ -19,6 +19,7 @@ export default function ProjectDetail() {
     description: '',
     priority: 'Medium',
     due_date: '',
+    assigned_to_id: '',
   });
   const [memberForm, setMemberForm] = useState({ userEmail: '' });
   const [submitting, setSubmitting] = useState(false);
@@ -27,6 +28,15 @@ export default function ProjectDetail() {
     fetchProject();
     fetchTasks();
   }, [projectId]);
+
+  useEffect(() => {
+    if (project && user) {
+      setTaskForm((prev) => ({
+        ...prev,
+        assigned_to_id: prev.assigned_to_id || user.id || project.members[0]?.user_id || '',
+      }));
+    }
+  }, [project, user]);
 
   const fetchProject = async () => {
     try {
@@ -57,11 +67,11 @@ export default function ProjectDetail() {
         projectId,
         taskForm.title,
         taskForm.description,
-        null,
+        taskForm.assigned_to_id || null,
         taskForm.priority,
         taskForm.due_date
       );
-      setTaskForm({ title: '', description: '', priority: 'Medium', due_date: '' });
+      setTaskForm({ title: '', description: '', priority: 'Medium', due_date: '', assigned_to_id: '' });
       setShowTaskForm(false);
       fetchTasks();
     } catch (err) {
@@ -82,6 +92,20 @@ export default function ProjectDetail() {
       fetchProject();
     } catch (err) {
       setError(err.response?.data?.error || 'Failed to add member');
+    } finally {
+      setSubmitting(false);
+    }
+  };
+
+  const handleRemoveMember = async (memberId) => {
+    if (!confirm('Remove this member from the project?')) return;
+
+    setSubmitting(true);
+    try {
+      await projectsAPI.removeMember(projectId, memberId);
+      fetchProject();
+    } catch (err) {
+      setError(err.response?.data?.error || 'Failed to remove member');
     } finally {
       setSubmitting(false);
     }
@@ -122,6 +146,17 @@ export default function ProjectDetail() {
                 value={taskForm.description}
                 onChange={(e) => setTaskForm({ ...taskForm, description: e.target.value })}
               />
+              <select
+                value={taskForm.assigned_to_id}
+                onChange={(e) => setTaskForm({ ...taskForm, assigned_to_id: e.target.value })}
+              >
+                <option value="">Unassigned</option>
+                {project.members.map((member) => (
+                  <option key={member.user_id} value={member.user_id}>
+                    {member.name || member.email || member.user_id} {member.role === 'Admin' ? '(Admin)' : ''}
+                  </option>
+                ))}
+              </select>
               <select
                 value={taskForm.priority}
                 onChange={(e) => setTaskForm({ ...taskForm, priority: e.target.value })}
@@ -180,8 +215,19 @@ export default function ProjectDetail() {
           <div className="members-list">
             {project.members.map((member) => (
               <div key={member.user_id} className="member-item">
-                <span>{member.user_id}</span>
-                <span className="role">{member.role}</span>
+                <span>{member.name || member.email || member.user_id}</span>
+                <div className="member-actions">
+                  <span className="role">{member.role}</span>
+                  {isAdmin && member.user_id !== project.owner_id && (
+                    <button
+                      type="button"
+                      className="btn-danger btn-small"
+                      onClick={() => handleRemoveMember(member.user_id)}
+                    >
+                      Remove
+                    </button>
+                  )}
+                </div>
               </div>
             ))}
           </div>

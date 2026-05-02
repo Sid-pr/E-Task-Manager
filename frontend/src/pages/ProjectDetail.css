@@ -114,6 +114,10 @@
   font-size: 12px;
 }
 
+.btn-small {
+  font-size: 12px;
+}
+
 .error-message {
   background: #fee;
   color: #c00;

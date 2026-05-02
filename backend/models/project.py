@@ -136,12 +136,21 @@ class Project:
         }
 
         if include_members:
-            data['members'] = [
-                {
-                    'user_id': str(m['user_id']),
-                    'role': m['role']
-                }
-                for m in project['members']
-            ]
+            db = get_db()
+            members = []
+            for member in project['members']:
+                try:
+                    user = db.users.find_one({'_id': member['user_id']})
+                except Exception:
+                    user = None
+
+                members.append({
+                    'user_id': str(member['user_id']),
+                    'role': member['role'],
+                    'name': user['name'] if user else None,
+                    'email': user['email'] if user else None
+                })
+
+            data['members'] = members
 
         return data
