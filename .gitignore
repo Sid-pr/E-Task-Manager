@@ -26,3 +26,4 @@ MANIFEST
 *.swp
 *.swo
 *~
+venv/
